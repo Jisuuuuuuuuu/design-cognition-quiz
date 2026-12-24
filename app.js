@@ -41,6 +41,9 @@
 
   let state = loadState();
   let toastTimer = null;
+  // 动态筛选（错题本 / 未提交 / 收藏）锁定当前会话题池，防止重做或提交时题目瞬间消失跳走
+  let sessionPoolIds = null;
+  const DYNAMIC_TAGS = new Set(['wrong', 'unanswered', 'bookmarked']);
 
   // DOM 引用
   const els = {
@@ -48,6 +51,7 @@
     btnModePractice: document.getElementById('btnModePractice'),
     btnModeExam: document.getElementById('btnModeExam'),
     btnStorageModal: document.getElementById('btnStorageModal'),
+    btnRefreshPool: document.getElementById('btnRefreshPool'),
     btnSubmitAllExam: document.getElementById('btnSubmitAllExam'),
     btnToggleSheet: document.getElementById('btnToggleSheet'),
     statFiltered: document.getElementById('statFiltered'),
@@ -150,7 +154,7 @@
     return ids;
   }
 
-  function getFilteredQuestions() {
+  function computeLiveFilteredQuestions() {
     const { type, chapter, tag, order } = state.filters;
     let list = ALL_QUESTIONS;
 
@@ -173,6 +177,24 @@
       if (tag === 'bookmarked' && !state.bookmarks[q.id]) return false;
       return true;
     });
+  }
+
+  function rebuildSessionPool() {
+    if (DYNAMIC_TAGS.has(state.filters.tag)) {
+      sessionPoolIds = computeLiveFilteredQuestions().map(q => q.id);
+    } else {
+      sessionPoolIds = null;
+    }
+  }
+
+  function getFilteredQuestions() {
+    if (DYNAMIC_TAGS.has(state.filters.tag)) {
+      if (sessionPoolIds === null) {
+        rebuildSessionPool();
+      }
+      return sessionPoolIds.map(id => QUESTION_MAP.get(id)).filter(Boolean);
+    }
+    return computeLiveFilteredQuestions();
   }
 
   function hasValidDraft(q) {
@@ -228,6 +250,15 @@
     // 整卷模拟交卷按钮显示控制
     const showExamSubmitBtn = state.mode === 'exam' && !state.examGraded && filtered.length > 0;
     els.btnSubmitAllExam.classList.toggle('hidden', !showExamSubmitBtn);
+
+    // 动态筛选模式下，若锁定列表与实时状态有变化，显示“刷新当前列表”按钮
+    if (DYNAMIC_TAGS.has(state.filters.tag) && sessionPoolIds !== null) {
+      const liveIds = computeLiveFilteredQuestions().map(q => q.id);
+      const isDiff = liveIds.length !== sessionPoolIds.length || liveIds.some((id, idx) => id !== sessionPoolIds[idx]);
+      els.btnRefreshPool.classList.toggle('hidden', !isDiff);
+    } else {
+      els.btnRefreshPool.classList.add('hidden');
+    }
 
     renderStats(filtered);
     renderExamSummary(filtered);
@@ -292,6 +323,7 @@
 
     document.getElementById('btnReviewWrong').addEventListener('click', () => {
       state.filters.tag = 'wrong';
+      rebuildSessionPool();
       saveState();
       render();
     });
@@ -352,6 +384,7 @@
       `;
       document.getElementById('btnClearFilters').addEventListener('click', () => {
         state.filters = { type: 'all', chapter: 'all', tag: 'all', order: state.filters.order };
+        rebuildSessionPool();
         saveState();
         render();
       });
@@ -680,20 +713,29 @@
     showToast('整卷交卷完成！已生成成绩单与全题解析');
   });
 
+  els.btnRefreshPool.addEventListener('click', () => {
+    rebuildSessionPool();
+    render();
+    showToast('已按最新答题状态刷新当前列表');
+  });
+
   els.filterType.addEventListener('change', () => {
     state.filters.type = els.filterType.value;
+    rebuildSessionPool();
     saveState();
     render();
   });
 
   els.filterChapter.addEventListener('change', () => {
     state.filters.chapter = els.filterChapter.value;
+    rebuildSessionPool();
     saveState();
     render();
   });
 
   els.filterTag.addEventListener('change', () => {
     state.filters.tag = els.filterTag.value;
+    rebuildSessionPool();
     saveState();
     render();
   });
@@ -704,6 +746,7 @@
       state.shuffleSeed = [];
       ensureShuffleOrder();
     }
+    rebuildSessionPool();
     saveState();
     render();
   });
@@ -762,6 +805,7 @@
           ...importedState,
           filters: { ...createDefaultState().filters, ...(importedState.filters || {}) }
         };
+        rebuildSessionPool();
         saveState();
         render();
         els.storageModal.classList.add('hidden');
@@ -778,6 +822,7 @@
   els.btnResetProgress.addEventListener('click', () => {
     if (!confirm('确定清空全部答题记录、草稿、错题本和收藏夹吗？此操作无法撤销。')) return;
     state = createDefaultState();
+    rebuildSessionPool();
     saveState();
     render();
     els.storageModal.classList.add('hidden');

@@ -1,12 +1,12 @@
-const CACHE_NAME = 'design-cognition-quiz-v2';
+const CACHE_NAME = 'design-cognition-quiz-v3';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=2',
-  './app.js?v=2',
+  './styles.css?v=3',
+  './app.js?v=3',
   './manifest.json',
-  './questions_ch1_3.js?v=2',
-  './questions_ch4_5.js?v=2'
+  './questions_ch1_3.js?v=3',
+  './questions_ch4_5.js?v=3'
 ];
 
 self.addEventListener('install', (event) => {
