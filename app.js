@@ -2,6 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'design_cognition_quiz_state_v1';
+  const QUIZ_VERSION = 2;
   const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
   const CHAPTER_NAMES = {
     1: '第 1 章 · 概述与研究方法',
@@ -801,13 +802,30 @@
   window.addEventListener('offline', () => updateOnlineBadge(true));
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js').then(() => {
+    let refreshedForSw = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshedForSw) return;
+      refreshedForSw = true;
+      window.location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+      reg.update().catch(() => {});
       updateOnlineBadge(true);
     }).catch(() => {
       updateOnlineBadge(false);
     });
   } else {
     updateOnlineBadge(false);
+  }
+
+  // 若检测到旧版 v1 存档，友好提示已升级至 v2.0（保留原有收藏与进度）
+  if (state.quizVersion !== QUIZ_VERSION) {
+    const hadOldProgress = Object.keys(state.submitted || {}).length > 0;
+    state.quizVersion = QUIZ_VERSION;
+    saveState();
+    if (hadOldProgress) {
+      setTimeout(() => showToast('已更新至 v2.0 高辨析新版题库，可在“离线存档”按需重置重刷'), 400);
+    }
   }
 
   // 首次渲染
