@@ -1,0 +1,165 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a5f" />
+  <meta name="description" content="设计认知理论与研究方法全套课件期末模拟题库（不定项选择 + 填空题 + 设计案例分析，支持离线刷题与本地进度保存）" />
+  <title>设计认知理论与研究方法 · 期末模拟题库</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">认</div>
+        <div class="brand-text">
+          <h1>设计认知理论与研究方法 · 期末模拟题库</h1>
+          <p class="subtitle">全套 5 章 33 节全覆盖 · 不定项选择（1–4 项无提示）+ 纯填空 + 设计案例分析</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="offlineBadge" class="status-pill status-pending" title="支持离线缓存与本地存档">离线准备中</span>
+        <div class="mode-switch" role="group" aria-label="练习模式切换">
+          <button id="btnModePractice" class="mode-btn active" type="button">逐题精练</button>
+          <button id="btnModeExam" class="mode-btn" type="button">整卷模拟</button>
+        </div>
+        <button id="btnStorageModal" class="btn btn-outline btn-sm" type="button">离线存档</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 统计与筛选控制区 -->
+    <section class="panel controls-panel">
+      <div class="stats-bar">
+        <div class="stat-item">
+          <span class="stat-label">当前题池</span>
+          <strong id="statFiltered" class="stat-value">0</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">已提交</span>
+          <strong id="statSubmitted" class="stat-value">0</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">正确率</span>
+          <strong id="statAccuracy" class="stat-value">--</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">错题本</span>
+          <strong id="statWrong" class="stat-value text-danger">0</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">已收藏</span>
+          <strong id="statBookmarked" class="stat-value text-accent">0</strong>
+        </div>
+        <div class="stats-right">
+          <button id="btnSubmitAllExam" class="btn btn-primary btn-sm hidden" type="button">全部交卷判分</button>
+          <button id="btnToggleSheet" class="btn btn-outline btn-sm mobile-only" type="button">答题卡</button>
+        </div>
+      </div>
+
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label for="filterType">题型</label>
+          <select id="filterType">
+            <option value="all">全部题型（不定项 + 填空）</option>
+            <option value="multi">仅不定项选择题</option>
+            <option value="fill">仅填空题</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="filterChapter">章节</label>
+          <select id="filterChapter">
+            <option value="all">全部 5 章</option>
+            <option value="1">第 1 章：概述与研究方法</option>
+            <option value="2">第 2 章：感觉与知觉</option>
+            <option value="3">第 3 章：物体识别与阅读</option>
+            <option value="4">第 4 章：注意与记忆</option>
+            <option value="5">第 5 章：影响用户行为</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="filterTag">专项筛选</label>
+          <select id="filterTag">
+            <option value="all">全部考点</option>
+            <option value="examFocus">考前四大核心重点</option>
+            <option value="case">设计案例分析专练</option>
+            <option value="highlight">PDF 高亮薄弱点</option>
+            <option value="unanswered">仅未提交题目</option>
+            <option value="wrong">错题本</option>
+            <option value="bookmarked">我的收藏</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="orderMode">出题顺序</label>
+          <select id="orderMode">
+            <option value="sequential">按章节顺序</option>
+            <option value="shuffle">随机乱序打乱</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 整卷模拟成绩单（交卷后展示） -->
+    <section id="examSummaryCard" class="panel exam-summary hidden"></section>
+
+    <!-- 主内容两栏：答题卡片 + 答题卡 -->
+    <div class="workspace">
+      <section class="panel question-panel" id="questionPanel">
+        <!-- 动态渲染 -->
+      </section>
+
+      <aside class="panel sheet-panel" id="sheetPanel">
+        <div class="sheet-header">
+          <h2>答题卡</h2>
+          <span id="sheetCount" class="sheet-count">0 题</span>
+        </div>
+        <div class="sheet-legend">
+          <span><i class="dot dot-empty"></i>未做</span>
+          <span><i class="dot dot-draft"></i>草稿</span>
+          <span><i class="dot dot-correct"></i>正确</span>
+          <span><i class="dot dot-wrong"></i>错误</span>
+        </div>
+        <div id="sheetGrid" class="sheet-grid"></div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- 离线存档管理弹窗 -->
+  <div id="storageModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="storageModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="storageModalTitle">离线储存与本地进度管理</h3>
+        <button id="btnCloseModal" class="icon-btn" type="button" aria-label="关闭">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          你的所有答题草稿、提交记录、错题本和收藏夹都会<strong>自动实时保存在浏览器本地（localStorage）</strong>，断网或关闭页面后再次打开依然完整保留。你也可以手动导出备份文件，以便跨设备恢复。
+        </p>
+        <div class="storage-meta" id="storageMeta"></div>
+        <div class="modal-actions-stack">
+          <button id="btnExportData" class="btn btn-primary" type="button">导出本地存档（JSON 文件）</button>
+          <label class="btn btn-outline file-btn">
+            导入存档文件恢复进度
+            <input id="inputImportData" type="file" accept="application/json,.json" hidden />
+          </label>
+          <button id="btnResetProgress" class="btn btn-danger-outline" type="button">清空全部答题记录（不可撤销）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./questions_ch1_3.js"></script>
+  <script src="./questions_ch4_5.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

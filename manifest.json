@@ -1,0 +1,10 @@
+{
+  "name": "设计认知理论与研究方法 · 期末模拟题库",
+  "short_name": "设计认知刷题",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#1e3a5f",
+  "description": "全套课件 5 章 33 节全覆盖，不定项选择（1–4 项无提示）+ 纯填空 + 设计案例分析，支持离线缓存与本地进度保存。"
+}
